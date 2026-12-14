@@ -56,7 +56,7 @@ export default function CommandPalette({
   };
 
   const copyEmail = () => {
-    navigator.clipboard?.writeText('hamza.zaidi.work@gmail.com');
+    navigator.clipboard?.writeText('hamzazaidi253@gmail.com');
     setCopiedToast(true);
     setTimeout(() => {
       setCopiedToast(false);
@@ -107,7 +107,7 @@ export default function CommandPalette({
       type: 'action',
       category: 'Quick Actions',
       title: copiedToast ? '✓ Email Copied to Clipboard!' : 'Copy Email Address',
-      subtitle: 'hamza.zaidi.work@gmail.com',
+      subtitle: 'hamzazaidi253@gmail.com',
       icon: copiedToast ? 'check' : 'content_copy',
       run: copyEmail
     },
@@ -165,15 +165,6 @@ export default function CommandPalette({
       subtitle: 'Articles on React, architecture & backend',
       icon: 'article',
       run: () => scrollToSection('blog')
-    },
-    {
-      id: 'nav-faq',
-      type: 'navigation',
-      category: 'Navigation',
-      title: 'Go to Frequently Asked Questions',
-      subtitle: 'Availability, contracts & workflow',
-      icon: 'help_outline',
-      run: () => scrollToSection('faq')
     }
   ];
 
@@ -245,17 +236,17 @@ export default function CommandPalette({
       role="dialog"
       aria-modal="true"
       aria-label="Command Palette"
-      className="fixed inset-0 z-[100] flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+      className="animate-backdrop-in fixed inset-0 z-[100] flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/70 backdrop-blur-md"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl bg-white dark:bg-[#121215] border border-neutral-200 dark:border-neutral-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[75vh] animate-scale-up"
+        className="animate-modal-in w-full max-w-xl bg-background/95 backdrop-blur-xl border border-outline-variant/80 rounded-[28px] shadow-[0_30px_90px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col max-h-[75vh]"
         onClick={e => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
         {/* Search Input Bar */}
-        <div className="flex items-center px-4 py-3.5 border-b border-neutral-200 dark:border-neutral-800 gap-3">
-          <span className="material-symbols-outlined text-neutral-400 text-xl">search</span>
+        <div className="flex items-center px-5 py-4 border-b border-outline-variant/70 gap-3">
+          <span className="material-symbols-outlined text-on-surface-variant text-xl">search</span>
           <input
             ref={inputRef}
             type="text"
@@ -265,17 +256,17 @@ export default function CommandPalette({
               setSelectedIndex(0);
             }}
             placeholder="Type a command, search projects, or jump to..."
-            className="flex-1 bg-transparent text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 outline-none"
+            className="flex-1 bg-transparent text-sm text-primary placeholder:text-on-surface-variant/70 outline-none"
           />
           {query && (
             <button
               onClick={() => setQuery('')}
-              className="text-xs text-neutral-400 hover:text-neutral-600 dark:hover:text-white"
+              className="text-xs text-on-surface-variant hover:text-primary cursor-pointer"
             >
               Clear
             </button>
           )}
-          <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono uppercase bg-neutral-100 dark:bg-neutral-800 text-neutral-500 rounded border border-neutral-200 dark:border-neutral-700">
+          <kbd className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono uppercase bg-surface-container-low text-on-surface-variant rounded-full border border-outline-variant/80">
             ESC
           </kbd>
         </div>
@@ -283,10 +274,10 @@ export default function CommandPalette({
         {/* Results List */}
         <div
           ref={listRef}
-          className="flex-1 overflow-y-auto p-2 space-y-1 divide-y divide-transparent"
+          className="flex-1 overflow-y-auto p-2.5 space-y-1"
         >
           {filteredItems.length === 0 ? (
-            <div className="py-12 text-center text-xs text-neutral-400 font-mono">
+            <div className="py-12 text-center text-xs text-on-surface-variant">
               No results found for "{query}". Try "Projects", "CV", or "Spring Boot".
             </div>
           ) : (
@@ -298,31 +289,31 @@ export default function CommandPalette({
                   data-index={idx}
                   onClick={() => item.run()}
                   onMouseEnter={() => setSelectedIndex(idx)}
-                  className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-colors ${
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl cursor-pointer transition-colors ${
                     isSelected
-                      ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900'
-                      : 'hover:bg-neutral-100 dark:hover:bg-neutral-800/60 text-neutral-800 dark:text-neutral-200'
+                      ? 'bg-primary text-on-primary shadow-xs'
+                      : 'hover:bg-surface-container-low text-on-surface'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
                       className={`material-symbols-outlined text-lg shrink-0 ${
                         isSelected
-                          ? 'text-white dark:text-neutral-900'
-                          : 'text-neutral-400 dark:text-neutral-500'
+                          ? 'text-on-primary'
+                          : 'text-on-surface-variant'
                       }`}
                     >
                       {item.icon}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold truncate leading-tight">
+                      <p className="text-xs sm:text-[13px] font-semibold truncate leading-tight">
                         {item.title}
                       </p>
                       <p
                         className={`text-[11px] truncate leading-tight mt-0.5 ${
                           isSelected
-                            ? 'text-neutral-300 dark:text-neutral-600'
-                            : 'text-neutral-400 dark:text-neutral-500'
+                            ? 'text-on-primary/70'
+                            : 'text-on-surface-variant'
                         }`}
                       >
                         {item.subtitle}
@@ -331,10 +322,10 @@ export default function CommandPalette({
                   </div>
 
                   <span
-                    className={`text-[9px] uppercase tracking-wider font-mono px-2 py-0.5 rounded ml-2 shrink-0 ${
+                    className={`text-[10px] font-medium px-2.5 py-0.5 rounded-full ml-2 shrink-0 ${
                       isSelected
-                        ? 'bg-white/20 dark:bg-black/10 text-white dark:text-neutral-900'
-                        : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500'
+                        ? 'bg-on-primary/15 text-on-primary'
+                        : 'bg-surface-container-low border border-outline-variant/70 text-on-surface-variant'
                     }`}
                   >
                     {item.category}
@@ -346,18 +337,18 @@ export default function CommandPalette({
         </div>
 
         {/* Footer shortcuts */}
-        <div className="px-4 py-2.5 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between text-[11px] text-neutral-400 font-mono bg-neutral-50/50 dark:bg-neutral-900/30">
+        <div className="px-5 py-3 border-t border-outline-variant/70 flex items-center justify-between text-[11px] text-on-surface-variant bg-surface-container-low/70">
           <div className="flex items-center gap-3">
             <span>
-              <kbd className="px-1 py-0.5 bg-neutral-200 dark:bg-neutral-800 rounded text-[10px]">↑</kbd>{' '}
-              <kbd className="px-1 py-0.5 bg-neutral-200 dark:bg-neutral-800 rounded text-[10px]">↓</kbd> Navigate
+              <kbd className="px-1.5 py-0.5 bg-background border border-outline-variant/70 rounded-md text-[10px]">↑</kbd>{' '}
+              <kbd className="px-1.5 py-0.5 bg-background border border-outline-variant/70 rounded-md text-[10px]">↓</kbd> Navigate
             </span>
             <span>
-              <kbd className="px-1 py-0.5 bg-neutral-200 dark:bg-neutral-800 rounded text-[10px]">↵</kbd> Select
+              <kbd className="px-1.5 py-0.5 bg-background border border-outline-variant/70 rounded-md text-[10px]">↵</kbd> Select
             </span>
           </div>
           <span>
-            <kbd className="px-1 py-0.5 bg-neutral-200 dark:bg-neutral-800 rounded text-[10px]">ESC</kbd> Close
+            <kbd className="px-1.5 py-0.5 bg-background border border-outline-variant/70 rounded-md text-[10px]">ESC</kbd> Close
           </span>
         </div>
       </div>

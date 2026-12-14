@@ -1,14 +1,13 @@
-import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import Header from './components/Header';
 import Hero from './components/Hero';
 import Projects from './components/Projects';
 import Skills from './components/Skills';
 import Services from './components/Services';
 import About from './components/About';
-import Testimonials from './components/Testimonials';
-import Faq from './components/Faq';
 import Blog from './components/Blog';
 import Footer from './components/Footer';
+import Reveal from './components/Reveal';
 import api from './services/api';
 import './App.css';
 
@@ -256,14 +255,11 @@ function App() {
   const [contactOpen, setContactOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("message"); // message or call
   const [selectedProject, setSelectedProject] = useState(null);
-  const [openFaqs, setOpenFaqs] = useState({});
   const [selectedBlog, setSelectedBlog] = useState(null);
   const [activeSection, setActiveSection] = useState("home");
   const [projects, setProjects] = useState([]);
   const [skills, setSkills] = useState([]);
   const [services, setServices] = useState([]);
-  const [testimonials, setTestimonials] = useState([]);
-  const [faqs, setFaqs] = useState([]);
   const [blogs, setBlogs] = useState([]);
   const [adminLoginOpen, setAdminLoginOpen] = useState(false);
   const [adminDashboardOpen, setAdminDashboardOpen] = useState(false);
@@ -281,8 +277,6 @@ function App() {
   const [bookingForm, setBookingForm] = useState({ name: '', email: '', date: '', slot: '' });
   const [bookingFormErrors, setBookingFormErrors] = useState({});
   const [bookingFormSuccess, setBookingFormSuccess] = useState(false);
-
-  const testimonialsContainerRef = useRef(null);
 
   const normalizeProject = (project) => ({
     ...project,
@@ -311,12 +305,10 @@ function App() {
 
   const loadDynamicContent = async () => {
     try {
-      const [projectsRes, skillsRes, servicesRes, testimonialsRes, faqsRes, blogsRes] = await Promise.allSettled([
+      const [projectsRes, skillsRes, servicesRes, blogsRes] = await Promise.allSettled([
         api.getProjects(),
         api.getSkills('All'),
         api.getServices(),
-        api.getTestimonials(),
-        api.getFaqs(),
         api.getBlogs('All')
       ]);
 
@@ -328,12 +320,6 @@ function App() {
       }
       if (servicesRes.status === 'fulfilled' && Array.isArray(servicesRes.value.data) && servicesRes.value.data.length > 0) {
         setServices(servicesRes.value.data.map(normalizeService));
-      }
-      if (testimonialsRes.status === 'fulfilled' && Array.isArray(testimonialsRes.value.data) && testimonialsRes.value.data.length > 0) {
-        setTestimonials(testimonialsRes.value.data);
-      }
-      if (faqsRes.status === 'fulfilled' && Array.isArray(faqsRes.value.data) && faqsRes.value.data.length > 0) {
-        setFaqs(faqsRes.value.data);
       }
       if (blogsRes.status === 'fulfilled' && Array.isArray(blogsRes.value.data) && blogsRes.value.data.length > 0) {
         setBlogs(blogsRes.value.data);
@@ -434,13 +420,6 @@ function App() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const toggleFaq = (index) => {
-    setOpenFaqs(prev => ({
-      ...prev,
-      [index]: !prev[index]
-    }));
-  };
-
   const handleMessageSubmit = async (e) => {
     e.preventDefault();
     const errors = {};
@@ -523,14 +502,6 @@ function App() {
   const upcomingDates = getUpcomingDates();
   const timeSlots = ["09:00 AM", "11:00 AM", "02:00 PM", "04:00 PM"];
 
-  const scrollTestimonials = (direction) => {
-    const container = testimonialsContainerRef.current;
-    if (container) {
-      const scrollAmount = direction === 'left' ? -350 : 350;
-      container.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-    }
-  };
-
   const openAdminStudio = () => {
     window.location.hash = 'admin';
     if (adminUser) {
@@ -580,10 +551,18 @@ function App() {
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
       />
 
-      <main className="max-w-7xl mx-auto">
+      <main>
         {/* Hero Section */}
-        <Hero copy={copy} />
+        <Hero
+          copy={copy}
+          onOpenContact={() => {
+            setActiveTab("message");
+            setContactOpen(true);
+          }}
+          onOpenCv={() => setCvModalOpen(true)}
+        />
 
+        <div className="max-w-7xl mx-auto">
         {/* Selected Works Portfolio */}
         <Projects 
           projects={projects}
@@ -605,22 +584,6 @@ function App() {
         {/* Background About Hamza */}
         <About copy={copy} />
 
-        {/* Client Reviews / Testimonials */}
-        <Testimonials 
-          testimonials={testimonials}
-          testimonialsContainerRef={testimonialsContainerRef}
-          scrollTestimonials={scrollTestimonials}
-          copy={copy}
-        />
-
-        {/* Dynamic Accordion FAQ */}
-        <Faq 
-          faqs={faqs}
-          openFaqs={openFaqs}
-          toggleFaq={toggleFaq}
-          copy={copy}
-        />
-
         {/* Technical Blog Writings */}
         <Blog 
           blogs={blogs}
@@ -629,11 +592,12 @@ function App() {
         />
 
         {/* Call to Action Section */}
-        <section className="px-4 md:px-margin-edge py-12 md:py-20 border-t border-outline-variant/30 bg-surface-container-lowest/50">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-10">
+        <section className="px-4 md:px-margin-edge py-12 md:py-20">
+          <Reveal variant="scale">
+          <div className="rounded-[32px] bg-surface-container-low border border-outline-variant/70 p-8 md:p-12 shadow-[0_4px_24px_rgba(0,0,0,0.03)] hover:shadow-[0_14px_38px_rgba(0,0,0,0.07)] transition-all duration-500 flex flex-col md:flex-row justify-between items-start md:items-center gap-10">
             <div className="max-w-xl text-xs sm:text-sm">
-              <h2 className="font-headline-lg text-xl md:text-2xl mb-3 text-on-surface font-bold">{copy.cta.title}</h2>
-              <p className="text-on-surface-variant mb-5">
+              <h2 className="font-headline-lg text-2xl md:text-3xl mb-3 text-primary font-semibold tracking-[-0.025em]">{copy.cta.title}</h2>
+              <p className="text-on-surface-variant mb-6 text-[15px] leading-relaxed">
                 {copy.cta.description}
               </p>
               <button 
@@ -641,15 +605,15 @@ function App() {
                   setActiveTab("call");
                   setContactOpen(true);
                 }}
-                className="bg-primary text-on-primary px-6 py-3 rounded-none font-label-sm text-[10px] hover:opacity-90 active:scale-95 transition-all uppercase tracking-widest cursor-pointer"
+                className="bg-primary text-on-primary px-6 py-3 rounded-full text-xs font-medium hover:opacity-90 hover:-translate-y-0.5 active:scale-95 transition-all duration-300 cursor-pointer shadow-[0_8px_22px_rgba(0,0,0,0.18)] dark:shadow-[0_8px_22px_rgba(255,255,255,0.12)]"
               >
                 {copy.cta.button} →
               </button>
             </div>
             <div className="w-full md:w-auto text-left md:text-right">
-              <span className="font-label-sm text-[10px] uppercase tracking-widest text-on-surface-variant block mb-1">{copy.cta.direct}</span>
+              <span className="type-kicker block mb-1.5">{copy.cta.direct}</span>
               <a 
-                className="font-display-xl text-2xl sm:text-3xl md:text-4xl text-primary hover:underline hover:opacity-80 transition-all break-all tracking-tight font-extrabold" 
+                className="font-display-xl text-2xl sm:text-3xl md:text-[2.1rem] text-primary hover:opacity-75 transition-all break-all tracking-[-0.03em] font-semibold" 
                 href="mailto:hamzazaidi253@gmail.com"
               >
                 hamzazaidi253@gmail.com ↗
@@ -669,7 +633,7 @@ function App() {
                 {copy.cta.linkedin}
               </a>
               <a
-                className="inline-flex mt-3 items-center gap-1.5 bg-sky-500/15 border border-sky-400/45 text-sky-300 px-4 py-2 rounded-full text-[11px] uppercase tracking-widest font-semibold hover:bg-sky-500 hover:text-white transition-all"
+                className="inline-flex mt-4 items-center gap-1.5 bg-background border border-outline-variant/80 text-primary px-4 py-2 rounded-full text-xs font-medium hover:bg-primary hover:text-on-primary hover:border-primary transition-all shadow-xs"
                 href="https://docs.google.com/document/d/1ODKpVIIGCXNVGsjxuZ6ZHz4bE8-KjTEwVXayTTfWFQI/edit?usp=sharing"
                 target="_blank"
                 rel="noreferrer"
@@ -679,7 +643,9 @@ function App() {
               </a>
             </div>
           </div>
+          </Reveal>
         </section>
+        </div>
       </main>
 
       {/* Footer Branding */}
@@ -690,6 +656,16 @@ function App() {
       <ProjectDetailModal 
         selectedProject={selectedProject}
         setSelectedProject={setSelectedProject}
+        copy={copy}
+        onDiscussProject={(project) => {
+          setSelectedProject(null);
+          setMessageForm(prev => ({
+            ...prev,
+            message: prev.message || `Hi Hamza, I'd love to discuss a project similar to ${project.title}.`
+          }));
+          setActiveTab("message");
+          setContactOpen(true);
+        }}
       />
 
       <ContactModal 

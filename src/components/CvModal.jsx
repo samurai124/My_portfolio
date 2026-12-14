@@ -1,7 +1,23 @@
-import React, { useRef } from 'react';
+import React, { useRef, useEffect } from 'react';
+
+const CV_DOC_URL = 'https://docs.google.com/document/d/1ODKpVIIGCXNVGsjxuZ6ZHz4bE8-KjTEwVXayTTfWFQI/edit?usp=sharing';
 
 export default function CvModal({ isOpen, onClose }) {
   const printRef = useRef(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = 'hidden';
+    }
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = 'unset';
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -14,37 +30,48 @@ export default function CvModal({ isOpen, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-label="Interactive Curriculum Vitae"
-      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm overflow-y-auto"
+      className="animate-backdrop-in fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-md overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl bg-white dark:bg-[#111114] border border-neutral-200 dark:border-neutral-800 rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        className="animate-modal-in w-full max-w-4xl bg-background border border-outline-variant/80 rounded-[28px] sm:rounded-[32px] shadow-[0_30px_90px_rgba(0,0,0,0.45)] overflow-hidden my-auto max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Control Bar (Hidden on print) */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/80 dark:bg-neutral-900/60 print:hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant/70 bg-surface-container-low/80 print:hidden">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-neutral-500 text-lg">badge</span>
-            <span className="text-xs font-mono uppercase tracking-widest text-neutral-500 dark:text-neutral-400">
-              Curriculum Vitae • Verified Profile
+            <span className="material-symbols-outlined text-on-surface-variant text-lg">badge</span>
+            <span className="text-xs font-medium text-on-surface-variant">
+              Curriculum Vitae · Hamza Zaidi
             </span>
           </div>
 
           <div className="flex items-center gap-2">
+            <a
+              href={CV_DOC_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-background border border-outline-variant/80 text-primary hover:border-primary/40 transition-all text-xs font-medium"
+            >
+              <span className="material-symbols-outlined text-sm">open_in_new</span>
+              <span>Google Docs</span>
+            </a>
             <button
+              type="button"
               onClick={handlePrint}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 hover:opacity-90 transition-opacity text-xs font-semibold cursor-pointer shadow-sm"
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-primary text-on-primary hover:opacity-90 active:scale-95 transition-all text-xs font-medium cursor-pointer shadow-xs"
               title="Print or Save as PDF"
             >
               <span className="material-symbols-outlined text-sm">print</span>
-              <span>Download / Print PDF</span>
+              <span>Save PDF</span>
             </button>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-xl hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-500 transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-full bg-background border border-outline-variant/80 flex items-center justify-center text-on-surface-variant hover:bg-primary hover:text-on-primary hover:border-primary transition-all cursor-pointer"
               aria-label="Close CV modal"
             >
-              <span className="material-symbols-outlined text-lg">close</span>
+              <span className="material-symbols-outlined text-[18px]">close</span>
             </button>
           </div>
         </div>
@@ -52,30 +79,46 @@ export default function CvModal({ isOpen, onClose }) {
         {/* Scrollable Printable Document Canvas */}
         <div
           ref={printRef}
-          className="p-6 sm:p-10 md:p-12 overflow-y-auto space-y-8 text-neutral-900 dark:text-neutral-100 bg-white dark:bg-[#111114]"
+          className="p-6 sm:p-10 md:p-12 overflow-y-auto space-y-8 text-on-background bg-background"
         >
           {/* Header Profile */}
-          <div className="border-b border-neutral-200 dark:border-neutral-800 pb-8 flex flex-col sm:flex-row justify-between items-start gap-4">
+          <div className="border-b border-outline-variant/70 pb-7 flex flex-col sm:flex-row justify-between items-start gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Hamza Zaidi</h1>
-              <p className="text-sm sm:text-base font-medium text-neutral-600 dark:text-neutral-300 mt-1">
-                Full-Stack Web Developer • React, Spring Boot & Laravel
+              <h1 className="font-display-xl text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-primary">Hamza Zaidi</h1>
+              <p className="text-sm sm:text-base font-medium text-on-surface-variant mt-1">
+                Full-Stack Web Developer · React, Spring Boot & Laravel
               </p>
-              <p className="text-xs font-mono text-neutral-500 mt-2 flex items-center gap-3 flex-wrap">
-                <span>📍 Casablanca, Morocco</span>
-                <span>•</span>
-                <span>⚡ Available for Full-Time & Freelance</span>
+              <p className="text-xs text-on-surface-variant mt-2.5 flex items-center gap-2.5 flex-wrap">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Open to Opportunities
+                </span>
+                <span>·</span>
+                <span>Based in Morocco</span>
               </p>
             </div>
 
-            <div className="text-xs font-mono space-y-1 sm:text-right text-neutral-500 dark:text-neutral-400">
+            <div className="text-xs space-y-1 sm:text-right text-on-surface-variant">
               <div>
-                <a href="mailto:hamza.zaidi.work@gmail.com" className="hover:underline text-neutral-700 dark:text-neutral-200 font-medium">
-                  hamza.zaidi.work@gmail.com
+                <a href="mailto:hamzazaidi253@gmail.com" className="hover:underline text-primary font-medium">
+                  hamzazaidi253@gmail.com
                 </a>
               </div>
-              <div>github.com/hamzazaidi</div>
-              <div>linkedin.com/in/hamzazaidi</div>
+              <div>
+                <a href="tel:0626640792" className="hover:text-primary transition-colors">
+                  0626640792
+                </a>
+              </div>
+              <div>
+                <a href="https://github.com/samurai124" target="_blank" rel="noreferrer" className="hover:text-primary transition-colors">
+                  github.com/samurai124
+                </a>
+              </div>
+              <div>
+                <a href="https://www.linkedin.com/in/hamza-zaidi-b2a6b7351" target="_blank" rel="noreferrer" className="hover:text-primary transition-colors">
+                  linkedin.com/in/hamza-zaidi-b2a6b7351
+                </a>
+              </div>
             </div>
           </div>
 

@@ -2,19 +2,22 @@
 <html lang="en" class="scroll-smooth dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/hero-portrait.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Hamza Zaidi | Full-Stack Web Developer</title>
     <meta name="description" content="Portfolio of Hamza Zaidi, a Morocco-based full-stack web developer building React interfaces, REST APIs, authentication flows, databases, and deployable web applications." />
     <meta name="keywords" content="Hamza Zaidi, Full-Stack Developer, React, Spring Boot, Laravel, Docker, PostgreSQL, Web Developer Morocco, Software Engineer" />
     <meta name="author" content="Hamza Zaidi" />
-    <meta name="theme-color" content="#0c0c0e" />
+    <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
 
     <!-- Open Graph / Facebook / LinkedIn -->
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Hamza Zaidi | Full-Stack Web Developer" />
     <meta property="og:description" content="Full-stack web developer building high-performance React interfaces, Spring Boot & Laravel backends, and scalable cloud solutions." />
-    <meta property="og:image" content="/hero-portrait.png" />
+    <meta property="og:image" content="/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:site_name" content="Hamza Zaidi Portfolio" />
     <meta property="og:locale" content="en_US" />
 
@@ -22,7 +25,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Hamza Zaidi | Full-Stack Web Developer" />
     <meta name="twitter:description" content="Full-stack web developer building high-performance React interfaces, Spring Boot & Laravel backends, and scalable cloud solutions." />
-    <meta name="twitter:image" content="/hero-portrait.png" />
+    <meta name="twitter:image" content="/og-image.jpg" />
 
     <!-- Structured Data (JSON-LD) for Google Rich Snippets -->
     <script type="application/ld+json">
@@ -51,11 +54,13 @@
     </script>
 
     <!-- Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet" />
     <!-- Icons -->
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet" />
   </head>
-  <body class="bg-background text-on-background font-body-md overflow-x-hidden">
+  <body class="bg-background text-on-background font-body-md text-base leading-relaxed antialiased overflow-x-hidden">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

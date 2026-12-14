@@ -1,6 +1,34 @@
 import React, { useEffect } from 'react';
 
-function ProjectDetailModal({ selectedProject, setSelectedProject, copy = {} }) {
+function splitProjectTitle(project) {
+  const raw = (project?.title || '').trim();
+  const parts = raw.split(/\s[–—-]\s/);
+  if (parts.length >= 2) {
+    return {
+      name: parts[0].trim(),
+      subtitle: parts.slice(1).join(' – ').trim()
+    };
+  }
+  return {
+    name: raw,
+    subtitle: project?.category || ''
+  };
+}
+
+function sanitizeExternalUrl(url) {
+  if (!url || typeof url !== 'string') return null;
+  let cleaned = url.trim();
+  // Fix accidental duplicated protocol prefixes like "https://github.comhttps://github.com/..."
+  const lastHttp = cleaned.lastIndexOf('http://');
+  const lastHttps = cleaned.lastIndexOf('https://');
+  const cut = Math.max(lastHttp, lastHttps);
+  if (cut > 0) {
+    cleaned = cleaned.slice(cut);
+  }
+  return cleaned;
+}
+
+function ProjectDetailModal({ selectedProject, setSelectedProject, copy = {}, onDiscussProject }) {
   // Close modal on Escape key and lock body scroll while modal is active
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -22,227 +50,304 @@ function ProjectDetailModal({ selectedProject, setSelectedProject, copy = {} }) 
 
   if (!selectedProject) return null;
 
-  const isFrench = copy.nav?.projects === 'Projets' || copy.projects?.filters?.all === 'Tous' || (typeof window !== 'undefined' && localStorage.getItem('language') === 'fr');
+  const isFrench =
+    copy.nav?.projects === 'Projets' ||
+    copy.projects?.filters?.all === 'Tous' ||
+    (typeof window !== 'undefined' && localStorage.getItem('language') === 'fr');
 
+  const { name, subtitle } = splitProjectTitle(selectedProject);
   const role = selectedProject.details?.role || selectedProject.category || 'Full-Stack Developer';
-  const clientLocation = selectedProject.details?.client || 'Full-Stack Architecture';
+  const client = selectedProject.details?.client || (isFrench ? 'Projet Production' : 'Production Project');
   const timeline = selectedProject.details?.timeline || '2025';
-  const githubUrl = selectedProject.githubUrl || selectedProject.github_url;
-  const liveUrl = selectedProject.liveUrl || selectedProject.live_url;
-  const status = selectedProject.status || (isFrench ? 'En Production' : 'Production');
+  const challenge = selectedProject.details?.challenge;
+  const solution = selectedProject.details?.solution;
+  const metrics = Array.isArray(selectedProject.metrics) ? selectedProject.metrics.filter(Boolean) : [];
+  const tags = Array.isArray(selectedProject.tags) ? selectedProject.tags.filter(Boolean) : [];
+  const githubUrl = sanitizeExternalUrl(selectedProject.githubUrl || selectedProject.github_url);
+  const liveUrl = sanitizeExternalUrl(selectedProject.liveUrl || selectedProject.live_url);
+  const status = selectedProject.status || (isFrench ? 'Production' : 'Production');
 
-  // Clean domain string for display
   const displayDomain = liveUrl
     ? liveUrl.replace(/^https?:\/\//, '').replace(/\/.*$/, '')
-    : `${(selectedProject.title || 'project').toLowerCase().replace(/[^a-z0-9]/g, '')}.app`;
-
-  // First letter for the floating monogram badge
-  const initial = (selectedProject.title || 'P').trim().charAt(0).toUpperCase();
+    : null;
 
   return (
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/65 backdrop-blur-sm overflow-y-auto animate-fadeIn"
+    <div
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-md overflow-y-auto"
       onClick={() => setSelectedProject(null)}
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-modal-title"
     >
-      {/* Modal Card matching projects_card.webp */}
-      <div 
-        className="relative w-full max-w-[460px] bg-white dark:bg-[#18181b] rounded-[28px] sm:rounded-[32px] p-5 sm:p-6 border border-neutral-200/80 dark:border-neutral-800 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.2)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.8)] my-auto transition-all duration-300"
+      <div
+        className="animate-modal-in relative w-full max-w-4xl max-h-[92vh] bg-background border border-outline-variant/80 rounded-[28px] sm:rounded-[32px] shadow-[0_30px_90px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden my-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Floating Close Button */}
-        <button
-          onClick={() => setSelectedProject(null)}
-          className="absolute top-4 right-4 z-30 w-8 h-8 rounded-full bg-black/40 hover:bg-black/70 text-white backdrop-blur-md flex items-center justify-center transition-all cursor-pointer shadow-sm"
-          aria-label={isFrench ? "Fermer les détails" : "Close details"}
-        >
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
-
-        {/* Top Rounded Banner Block */}
-        <div className="relative w-full h-36 sm:h-44 rounded-2xl overflow-hidden bg-[#121316] dark:bg-white flex items-center justify-center transition-colors">
-          {selectedProject.image ? (
-            <>
+        {/* Scrollable Case Study Content */}
+        <div className="flex-1 overflow-y-auto">
+          {/* Cinematic Hero Banner */}
+          <div className="relative w-full h-56 sm:h-72 md:h-80 bg-[#0b0b0d] overflow-hidden">
+            {selectedProject.image ? (
               <img
                 src={selectedProject.image}
                 alt={selectedProject.title}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent flex items-center justify-center p-4">
-                <span className="text-white text-base sm:text-lg font-medium tracking-tight drop-shadow-md text-center">
-                  Building with <strong className="font-bold">{selectedProject.title}</strong>
+            ) : (
+              <div className="w-full h-full bg-gradient-to-br from-[#141418] to-[#09090b]" />
+            )}
+
+            {/* Smooth editorial vignette */}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0d] via-[#0b0b0d]/40 to-black/25" />
+
+            {/* Top Floating Bar: Category + Status + Close */}
+            <div className="absolute top-4 sm:top-5 inset-x-4 sm:inset-x-6 flex items-center justify-between gap-3 z-20">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-white text-[11px] font-medium">
+                  {selectedProject.category || 'Full-Stack'}
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-white/90 text-[11px] font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>{status}</span>
                 </span>
               </div>
-            </>
-          ) : (
-            <div className="p-6 text-center">
-              <span className="text-lg sm:text-xl font-normal tracking-tight text-white dark:text-neutral-900">
-                Making software <strong className="font-bold">{selectedProject.title}</strong>
-              </span>
-            </div>
-          )}
-        </div>
 
-        {/* Floating Logo Badge overlapping the banner */}
-        <div className="relative -mt-7 sm:-mt-8 ml-4 sm:ml-5 z-20 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#121316] dark:bg-white ring-4 ring-white dark:ring-[#18181b] shadow-md flex items-center justify-center text-white dark:text-neutral-950 transition-colors">
-          <span className="font-bold text-xl sm:text-2xl font-display tracking-tighter">
-            {initial}
-          </span>
-        </div>
-
-        {/* Project Header Info */}
-        <div className="mt-3.5 sm:mt-4 space-y-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-baseline gap-1.5 flex-wrap">
-              <h3 
-                className="font-bold text-base sm:text-lg text-neutral-900 dark:text-white tracking-tight" 
-                id="project-modal-title"
+              <button
+                type="button"
+                onClick={() => setSelectedProject(null)}
+                className="w-9 h-9 rounded-full bg-black/45 hover:bg-white text-white hover:text-black backdrop-blur-md border border-white/20 flex items-center justify-center transition-all cursor-pointer shrink-0"
+                aria-label={isFrench ? 'Fermer les détails' : 'Close details'}
               >
-                {selectedProject.title}
-              </h3>
-              {role && (
-                <span className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 font-normal">
-                  , {role}
-                </span>
-              )}
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
             </div>
 
-            {/* Status Pill with Green Indicator */}
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-neutral-200/90 dark:border-neutral-700/80 bg-neutral-50/50 dark:bg-neutral-800/40 text-[11px] font-medium text-neutral-600 dark:text-neutral-300">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>{status}</span>
+            {/* Bottom Hero Title */}
+            <div className="absolute bottom-5 sm:bottom-7 inset-x-5 sm:inset-x-8 z-20">
+              <h2
+                id="project-modal-title"
+                className="font-display-xl text-2xl sm:text-3xl md:text-[2.25rem] font-semibold text-white tracking-[-0.035em] leading-[1.08]"
+              >
+                {name}
+              </h2>
+              {subtitle && (
+                <p className="text-sm sm:text-base text-white/75 font-normal mt-1.5 max-w-2xl">
+                  {subtitle}
+                </p>
+              )}
             </div>
           </div>
 
-          {/* Subtitle / Domain link */}
-          <p className="text-xs text-neutral-400 dark:text-neutral-500 font-normal">
-            {liveUrl ? displayDomain : `${clientLocation} • ${timeline}`}
-          </p>
-
-          {/* Tag Pills */}
-          {selectedProject.tags && selectedProject.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pt-2">
-              {selectedProject.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="px-2.5 py-0.5 text-[11px] font-medium rounded-full border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 bg-transparent"
-                >
-                  {tag}
-                </span>
-              ))}
+          {/* Case Study Body */}
+          <div className="p-5 sm:p-8 space-y-6">
+            {/* 4-Pill Metadata Bento Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-2xl bg-surface-container-low border border-outline-variant/70 px-4 py-3">
+                <p className="text-[11px] font-medium text-on-surface-variant mb-0.5">
+                  {isFrench ? 'Rôle' : 'Role'}
+                </p>
+                <p className="text-xs sm:text-[13px] font-semibold text-primary truncate" title={role}>
+                  {role}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-surface-container-low border border-outline-variant/70 px-4 py-3">
+                <p className="text-[11px] font-medium text-on-surface-variant mb-0.5">
+                  {isFrench ? 'Contexte' : 'Context'}
+                </p>
+                <p className="text-xs sm:text-[13px] font-semibold text-primary truncate" title={client}>
+                  {client}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-surface-container-low border border-outline-variant/70 px-4 py-3">
+                <p className="text-[11px] font-medium text-on-surface-variant mb-0.5">
+                  {isFrench ? 'Année' : 'Timeline'}
+                </p>
+                <p className="text-xs sm:text-[13px] font-semibold text-primary tabular-nums">
+                  {timeline}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-surface-container-low border border-outline-variant/70 px-4 py-3">
+                <p className="text-[11px] font-medium text-on-surface-variant mb-0.5">
+                  {isFrench ? 'Stack' : 'Stack'}
+                </p>
+                <p className="text-xs sm:text-[13px] font-semibold text-primary tabular-nums">
+                  {tags.length} {isFrench ? 'technologies' : 'technologies'}
+                </p>
+              </div>
             </div>
-          )}
+
+            {/* Two-Column Editorial Bento Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Left Narrative Column */}
+              <div className="lg:col-span-7 xl:col-span-8 space-y-5">
+                {/* Overview */}
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-on-surface-variant mb-2">
+                    {isFrench ? 'Aperçu du Projet' : 'Project Overview'}
+                  </h3>
+                  <p className="text-sm sm:text-[15px] text-on-surface leading-[1.7] whitespace-pre-line">
+                    {selectedProject.description ||
+                      (isFrench
+                        ? 'Une application web full-stack complète combinant interface React moderne, API REST sécurisée et base de données structurée.'
+                        : 'A complete full-stack web application designed with modern React interfaces, secure REST APIs, and structured database storage.')}
+                  </p>
+                </div>
+
+                {/* The Challenge */}
+                {challenge && (
+                  <div className="rounded-2xl bg-surface-container-low border border-outline-variant/70 p-5 sm:p-6">
+                    <div className="flex items-center gap-2 mb-2.5">
+                      <span className="w-7 h-7 rounded-full bg-background border border-outline-variant/80 flex items-center justify-center text-primary">
+                        <span className="material-symbols-outlined text-[16px]">flag</span>
+                      </span>
+                      <h3 className="font-headline-lg text-sm sm:text-base font-semibold text-primary tracking-[-0.015em]">
+                        {isFrench ? 'Le Défi Technique' : 'The Challenge'}
+                      </h3>
+                    </div>
+                    <p className="text-sm text-on-surface-variant leading-[1.7] whitespace-pre-line">
+                      {challenge}
+                    </p>
+                  </div>
+                )}
+
+                {/* Architecture & Solution */}
+                {solution && (
+                  <div className="rounded-2xl bg-surface-container-low border border-outline-variant/70 p-5 sm:p-6">
+                    <div className="flex items-center gap-2 mb-2.5">
+                      <span className="w-7 h-7 rounded-full bg-background border border-outline-variant/80 flex items-center justify-center text-primary">
+                        <span className="material-symbols-outlined text-[16px]">architecture</span>
+                      </span>
+                      <h3 className="font-headline-lg text-sm sm:text-base font-semibold text-primary tracking-[-0.015em]">
+                        {isFrench ? 'Architecture & Solution' : 'Architecture & Solution'}
+                      </h3>
+                    </div>
+                    <p className="text-sm text-on-surface-variant leading-[1.7] whitespace-pre-line">
+                      {solution}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Right Highlights & Stack Sidebar */}
+              <div className="lg:col-span-5 xl:col-span-4 space-y-5">
+                {/* Key Highlights / Deliverables (Dark Feature Bento Card) */}
+                {metrics.length > 0 && (
+                  <div className="rounded-[24px] bg-primary text-on-primary p-5 sm:p-6 shadow-[0_14px_36px_rgba(0,0,0,0.16)] dark:shadow-[0_14px_36px_rgba(255,255,255,0.06)]">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="font-headline-lg text-sm sm:text-base font-semibold tracking-[-0.015em]">
+                        {isFrench ? 'Points Clés' : 'Key Deliverables'}
+                      </h3>
+                      <span className="text-[11px] opacity-60 tabular-nums">
+                        {metrics.length}
+                      </span>
+                    </div>
+                    <ul className="space-y-2.5">
+                      {metrics.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5 text-[13px] leading-snug">
+                          <span className="w-4.5 h-4.5 rounded-full bg-on-primary/15 flex items-center justify-center shrink-0 mt-0.5">
+                            <span className="material-symbols-outlined text-[12px]">check</span>
+                          </span>
+                          <span className="opacity-90">{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Technology Stack */}
+                {tags.length > 0 && (
+                  <div className="rounded-[24px] bg-surface-container-low border border-outline-variant/70 p-5">
+                    <h3 className="font-headline-lg text-sm font-semibold text-primary tracking-[-0.015em] mb-3">
+                      {isFrench ? 'Technologies Utilisées' : 'Technologies Used'}
+                    </h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-3 py-1 rounded-full text-xs font-medium bg-background border border-outline-variant/80 text-primary"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Optional Live Domain Preview */}
+                {liveUrl && displayDomain && (
+                  <a
+                    href={liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between gap-2 rounded-2xl bg-surface-container-low border border-outline-variant/70 px-4 py-3 text-xs font-medium text-primary hover:border-primary/40 transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2 truncate">
+                      <span className="material-symbols-outlined text-base text-on-surface-variant">language</span>
+                      <span className="truncate">{displayDomain}</span>
+                    </span>
+                    <span className="material-symbols-outlined text-base shrink-0">arrow_outward</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Divider */}
-        <div className="h-[1px] bg-neutral-100 dark:bg-neutral-800/80 my-4" />
-
-        {/* Scrollable details container */}
-        <div className="space-y-4 max-h-[42vh] overflow-y-auto pr-1">
-          {/* Section: About */}
-          <div>
-            <h4 className="font-bold text-xs sm:text-[13px] text-neutral-900 dark:text-white mb-1.5 tracking-tight">
-              {isFrench ? "À propos" : "About"}
-            </h4>
-            <p className="text-xs sm:text-[12.5px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
-              {selectedProject.description || "A complete full-stack web application designed with modern React interfaces, secure REST APIs, and structured database storage."}
-            </p>
-            {selectedProject.details?.challenge && (
-              <p className="text-xs sm:text-[12.5px] text-neutral-600 dark:text-neutral-400 leading-relaxed mt-2.5">
-                {selectedProject.details.challenge}
-              </p>
+        {/* Sticky Footer Actions */}
+        <div className="border-t border-outline-variant/70 bg-background/90 backdrop-blur-md px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2">
+            {onDiscussProject && (
+              <button
+                type="button"
+                onClick={() => onDiscussProject(selectedProject)}
+                className="h-10 px-4 inline-flex items-center gap-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-all cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-base">chat_bubble_outline</span>
+                <span>{isFrench ? 'Discuter d’un projet similaire' : 'Discuss a similar project'}</span>
+              </button>
             )}
           </div>
 
-          {/* Location & Website Metadata with Icons */}
-          <div className="space-y-1.5 pt-1 text-xs text-neutral-500 dark:text-neutral-400">
-            <div className="flex items-center gap-2">
-              <svg className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-                <circle cx="12" cy="10" r="3" />
-              </svg>
-              <span>{clientLocation}</span>
-            </div>
+          <div className="flex items-center gap-2.5 ml-auto">
+            {githubUrl && (
+              <a
+                href={githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`h-10 px-5 inline-flex items-center gap-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                  liveUrl
+                    ? 'bg-surface-container-low border border-outline-variant/80 text-primary hover:border-primary/40'
+                    : 'bg-primary text-on-primary shadow-[0_8px_22px_rgba(0,0,0,0.18)] hover:opacity-90 active:scale-95'
+                }`}
+              >
+                <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+                </svg>
+                <span>{isFrench ? 'Voir le code' : 'View Source'}</span>
+                <span className="material-symbols-outlined text-[15px]">arrow_outward</span>
+              </a>
+            )}
 
             {liveUrl && (
               <a
                 href={liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors group/link"
+                className="h-10 px-5 inline-flex items-center gap-1.5 rounded-full bg-primary text-on-primary text-xs font-medium hover:opacity-90 active:scale-95 transition-all shadow-[0_8px_22px_rgba(0,0,0,0.18)] cursor-pointer"
               >
-                <svg className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                </svg>
-                <span className="underline decoration-neutral-300 dark:decoration-neutral-700 underline-offset-2 group-hover/link:decoration-neutral-900 dark:group-hover/link:decoration-white">
-                  {displayDomain}
-                </span>
+                <span>{isFrench ? 'Visiter le site' : 'Live Demo'}</span>
+                <span className="material-symbols-outlined text-[15px]">arrow_outward</span>
               </a>
             )}
-          </div>
 
-          {/* Section: Role & Position */}
-          <div className="pt-1">
-            <h4 className="font-bold text-xs sm:text-[13px] text-neutral-900 dark:text-white mb-1.5 tracking-tight">
-              {isFrench ? "Rôle & Position" : "Role & Position"}
-            </h4>
-            <p className="text-xs sm:text-[12.5px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
-              {selectedProject.details?.solution || selectedProject.details?.role || "Full-stack engineer responsible for architecting the complete application lifecycle, from data modeling and REST services to intuitive client interfaces and continuous deployment."}
-            </p>
-          </div>
-        </div>
-
-        {/* Footer Action Buttons */}
-        <div className="pt-5 mt-2 border-t border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between gap-3">
-          {githubUrl ? (
-            <a
-              href={githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800/60 hover:border-neutral-400 dark:hover:border-neutral-500 transition-all cursor-pointer"
-            >
-              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-                <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
-              </svg>
-              <span>{isFrench ? "Voir le Code" : "View Code"}</span>
-            </a>
-          ) : (
             <button
+              type="button"
               onClick={() => setSelectedProject(null)}
-              className="px-4 py-2 text-xs font-semibold rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800/60 hover:border-neutral-400 dark:hover:border-neutral-500 transition-all cursor-pointer"
+              className="h-10 px-5 rounded-full bg-surface-container-low border border-outline-variant/80 text-xs font-medium text-primary hover:border-primary/40 transition-all cursor-pointer"
             >
-              {isFrench ? "Fermer" : "Close"}
+              {isFrench ? 'Fermer' : 'Close'}
             </button>
-          )}
-
-          {liveUrl ? (
-            <a
-              href={liveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 text-xs font-semibold rounded-lg bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 hover:bg-neutral-800 dark:hover:bg-neutral-100 transition-all shadow-sm cursor-pointer"
-            >
-              <span>{isFrench ? "Visiter le site" : "Visit website"}</span>
-              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                <polyline points="15 3 21 3 21 9" />
-                <line x1="10" y1="14" x2="21" y2="3" />
-              </svg>
-            </a>
-          ) : (
-            <button
-              onClick={() => setSelectedProject(null)}
-              className="px-4 sm:px-5 py-2 text-xs font-semibold rounded-lg bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 hover:bg-neutral-800 dark:hover:bg-neutral-100 transition-all shadow-sm cursor-pointer"
-            >
-              {isFrench ? "Fermer" : "Close"}
-            </button>
-          )}
+          </div>
         </div>
       </div>
     </div>

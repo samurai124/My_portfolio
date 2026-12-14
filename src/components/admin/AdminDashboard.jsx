@@ -13,9 +13,8 @@ function AdminDashboard({ isOpen, onClose, user, onLogout, showToast, onRefreshD
   const [is24Hour, setIs24Hour] = useState(true);
   const [viewMetricMode, setViewMetricMode] = useState(false); // toggle between Live Clock & Big Metric
 
-  // File input refs
+  // File input ref
   const projectFileInputRef = useRef(null);
-  const blogFileInputRef = useRef(null);
 
   // Data states
   const [projects, setProjects] = useState([]);
